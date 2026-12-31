@@ -11,7 +11,6 @@ import QuantityInput from "../components/product/QuantityInput.tsx";
 import Breadcrumb from "../components/product/Breadcrumb.tsx";
 import ReviewsSection from "../components/ReviewsSection.tsx";
 import ReviewForm from "../components/ReviewForm.tsx";
-import Warning from "../components/Warning.tsx";
 import {useCreateOrder} from "../hooks/useCreateOrder.ts";
 import {toast} from "sonner";
 import {getErrorMessage} from "../utils/errorMessage";
@@ -30,8 +29,6 @@ const ProductDetailPage = () => {
 
     const [reviews, setReviews] = useState<Review[]>([]);
     const [reviewsLoading, setReviewsLoading] = useState(false);
-
-    const [toastVisible, setToastVisible] = useState(false);
 
     useEffect(() => {
         if (id) {
@@ -82,15 +79,36 @@ const ProductDetailPage = () => {
 
     const handleAddToCart = async () => {
         if (!product) return;
+        if (product.stock <= 0) {
+            toast.error("Este producto no tiene stock disponible.");
+            return;
+        }
+        if (quantity > product.stock) {
+            toast.error(`Solo quedan ${product.stock} unidades disponibles.`);
+            return;
+        }
+
         try {
             await api.post(`/cart/add`, null, {
                 params: { productId: product.id, quantity }
             });
-            setToastVisible(true);
-            setTimeout(() => setToastVisible(false), 3000);
+            toast.success("El producto se agregó al carrito.");
         } catch (error: unknown) {
             toast.error(getErrorMessage(error, "No se pudo agregar el producto al carrito."));
         }
+    };
+
+    const handleBuyNow = () => {
+        if (!product) return;
+        if (product.stock <= 0) {
+            toast.error("Este producto no tiene stock disponible.");
+            return;
+        }
+        if (quantity > product.stock) {
+            toast.error(`Solo quedan ${product.stock} unidades disponibles.`);
+            return;
+        }
+        buyNow(product.id, quantity);
     };
 
     if (loading) {
@@ -191,7 +209,7 @@ const ProductDetailPage = () => {
 
                             {/* Stock */}
                             <div className="mt-6 flex items-center gap-2">
-                                <span className="h-3 w-3 rounded-full bg-green-500"></span>
+                                <span className={`h-3 w-3 rounded-full ${product.stock > 0 ? "bg-green-500" : "bg-red-500"}`}></span>
 
                                 {product.stock > 0
                                     ?
@@ -206,24 +224,28 @@ const ProductDetailPage = () => {
                             </div>
 
                             {/* Quantity */}
-                            <QuantityInput quantity={quantity} setQuantity={setQuantity}/>
+                            <QuantityInput
+                                quantity={quantity}
+                                setQuantity={setQuantity}
+                                max={product.stock}
+                                disabled={product.stock === 0}
+                            />
 
                             {/* Buttons */}
                             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
 
                                 <button
-                                    className="flex-1 rounded-xl bg-indigo-600 px-6 py-4 text-sm font-semibold text-white transition hover:bg-indigo-700 cursor-pointer"
-                                    onClick={handleAddToCart}>
+                                    className="flex-1 rounded-xl bg-indigo-600 px-6 py-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                    onClick={handleAddToCart}
+                                    disabled={product.stock === 0}
+                                >
                                     Agregar al carrito
                                 </button>
 
                                 <button
-                                    onClick={() => {
-                                        if (!product) return;
-
-                                        buyNow(product.id, quantity);
-                                    }}
-                                    className="rounded-xl bg-blue-700 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-800 cursor-pointer"
+                                    onClick={handleBuyNow}
+                                    disabled={product.stock === 0}
+                                    className="rounded-xl bg-blue-700 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                                 >
                                     Comprar ahora
                                 </button>
@@ -295,11 +317,6 @@ const ProductDetailPage = () => {
                         <ReviewForm productId={product.id} onReviewCreated={fetchReviews} />
                     </div>
                 </section>
-                <Warning
-                    visible={toastVisible}
-                    title="Agregado al carrito"
-                    subtitle={product?.name}
-                />
             </main>
             <Footer/>
         </>

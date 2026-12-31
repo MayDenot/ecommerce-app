@@ -4,10 +4,12 @@ import com.example.backend.auth.dto.request.LoginRequest;
 import com.example.backend.auth.dto.request.RefreshTokenRequest;
 import com.example.backend.auth.dto.request.RegisterRequest;
 import com.example.backend.auth.dto.response.AuthResponse;
+import com.example.backend.config.DemoAdminAccount;
 import com.example.backend.exception.EmailAlreadyExistsException;
 import com.example.backend.exception.InvalidPasswordException;
 import com.example.backend.exception.InvalidTokenException;
 import com.example.backend.security.JwtService;
+import com.example.backend.user.dto.response.UserResponse;
 import com.example.backend.user.entity.Role;
 import com.example.backend.user.entity.User;
 import com.example.backend.user.mapper.UserMapper;
@@ -24,10 +26,11 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final DemoAdminAccount demoAdminAccount;
 
     @Transactional
     public AuthResponse register(RegisterRequest dto) {
-        if (userRepository.existsByEmail(dto.getEmail())) {
+        if (demoAdminAccount.matches(dto.getEmail()) || userRepository.existsByEmail(dto.getEmail())) {
             throw new EmailAlreadyExistsException(dto.getEmail());
         }
 
@@ -45,7 +48,7 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
-                .user(UserMapper.toResponse(user))
+                .user(toResponse(user))
                 .build();
     }
 
@@ -65,7 +68,7 @@ public class AuthService {
         return new AuthResponse(
                 accessToken,
                 refreshToken,
-                UserMapper.toResponse(user)
+                toResponse(user)
         );
 
     }
@@ -88,10 +91,14 @@ public class AuthService {
             return AuthResponse.builder()
                     .accessToken(jwtService.generateToken(user))
                     .refreshToken(dto.getRefreshToken())
-                    .user(UserMapper.toResponse(user))
+                    .user(toResponse(user))
                     .build();
         } catch (JwtException | IllegalArgumentException exception) {
             throw new InvalidTokenException();
         }
+    }
+
+    private UserResponse toResponse(User user) {
+        return UserMapper.toResponse(user, demoAdminAccount.matches(user.getEmail()));
     }
 }

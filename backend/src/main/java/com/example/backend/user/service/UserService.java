@@ -1,5 +1,6 @@
 package com.example.backend.user.service;
 
+import com.example.backend.config.DemoAdminAccount;
 import com.example.backend.exception.EmailAlreadyExistsException;
 import com.example.backend.exception.DemoAccountReadOnlyException;
 import com.example.backend.exception.InvalidPasswordException;
@@ -9,6 +10,7 @@ import com.example.backend.user.dto.request.UpdateProfileRequest;
 import com.example.backend.user.dto.request.UpdateUserRequest;
 import com.example.backend.user.dto.request.UserRequest;
 import com.example.backend.user.dto.response.UserResponse;
+import com.example.backend.user.entity.Role;
 import com.example.backend.user.entity.User;
 import com.example.backend.user.mapper.UserMapper;
 import com.example.backend.user.repository.UserRepository;
@@ -23,22 +25,21 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserService {
-    private static final String DEMO_ACCOUNT_EMAIL = "demo@gmail.com";
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final DemoAdminAccount demoAdminAccount;
 
     @Transactional(readOnly = true)
     public List<UserResponse> findAll() {
         return userRepository.findAll().stream()
-                .map(UserMapper::toResponse).collect(Collectors.toList());
+                .map(this::toResponse).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public UserResponse findById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        return UserMapper.toResponse(user);
+        return toResponse(user);
     }
 
     @Transactional
@@ -54,7 +55,7 @@ public class UserService {
         user.setRole(dto.getRole());
 
         userRepository.save(user);
-        return UserMapper.toResponse(user);
+        return toResponse(user);
     }
 
     @Transactional
@@ -70,14 +71,20 @@ public class UserService {
         user.setEmail(dto.getEmail());
 
         userRepository.save(user);
-        return UserMapper.toResponse(user);
+        return toResponse(user);
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, String requesterEmail) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
         ensureDemoAccountIsReadOnly(user);
+        if (user.getRole() == Role.ADMIN
+                && demoAdminAccount.matches(requesterEmail)) {
+            throw new DemoAccountReadOnlyException(
+                    "Por seguridad, desde la cuenta demo solo se pueden eliminar usuarios, no administradores."
+            );
+        }
         userRepository.delete(user);
     }
 
@@ -102,7 +109,7 @@ public class UserService {
     public UserResponse findByEmail(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException(email));
-        return UserMapper.toResponse(user);
+        return toResponse(user);
     }
 
     @Transactional
@@ -119,16 +126,20 @@ public class UserService {
 
         userRepository.save(user);
 
-        return UserMapper.toResponse(user);
+        return toResponse(user);
+    }
+
+    private UserResponse toResponse(User user) {
+        return UserMapper.toResponse(user, demoAdminAccount.matches(user.getEmail()));
     }
 
     private void ensureDemoAccountIsReadOnly(User user) {
-        if (isDemoAccountEmail(user.getEmail())) {
+        if (demoAdminAccount.matches(user.getEmail())) {
             throw new DemoAccountReadOnlyException();
         }
     }
 
     private boolean isDemoAccountEmail(String email) {
-        return email != null && DEMO_ACCOUNT_EMAIL.equalsIgnoreCase(email.trim());
+        return demoAdminAccount.matches(email);
     }
 }

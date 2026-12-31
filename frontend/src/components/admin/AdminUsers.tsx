@@ -4,10 +4,17 @@ import type { User } from "../../types";
 import { Trash2 } from "lucide-react";
 import {toast} from "sonner";
 import {getErrorMessage} from "../../utils/errorMessage";
+import {isDemoAdminUser} from "../../utils/demoAdmin";
+import {useAuth} from "../../hooks/useAuth";
 
 const AdminUsers = () => {
     const [users, setUsers]     = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
+    const {user: currentUser} = useAuth();
+    const isDemoActor = isDemoAdminUser(currentUser);
+
+    const canDeleteUser = (targetUser: User) =>
+        !isDemoAdminUser(targetUser) && (!isDemoActor || targetUser.role === "USER");
 
     useEffect(() => {
         api.get<User[]>("/users")
@@ -16,11 +23,17 @@ const AdminUsers = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    const deleteUser = async (id: number) => {
+    const deleteUser = async (user: User) => {
+        if (!canDeleteUser(user)) {
+            toast.warning(isDemoAdminUser(user)
+                ? "Por seguridad, la cuenta de demostración no se puede eliminar."
+                : "Desde la cuenta demo solo se pueden eliminar usuarios.");
+            return;
+        }
         if (!confirm("¿Seguro que querés eliminar este usuario?")) return;
         try {
-            await api.delete(`/users/${id}`);
-            setUsers((prev) => prev.filter((u) => u.id !== id));
+            await api.delete(`/users/${user.id}`);
+            setUsers((prev) => prev.filter((u) => u.id !== user.id));
             toast.success("El usuario se eliminó correctamente.");
         } catch (error: unknown) {
             toast.error(getErrorMessage(error, "No se pudo eliminar el usuario."));
@@ -33,6 +46,11 @@ const AdminUsers = () => {
         <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
             <div className="p-6 border-b border-gray-100">
                 <h2 className="font-semibold text-gray-900">Usuarios registrados</h2>
+                {isDemoActor && (
+                    <p className="mt-2 text-sm text-amber-700">
+                        Desde la cuenta demo solo se pueden eliminar usuarios; las cuentas ADMIN están protegidas.
+                    </p>
+                )}
             </div>
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -60,17 +78,20 @@ const AdminUsers = () => {
                                     </span>
                             </td>
                             <td className="px-6 py-4">
-                                <button
-                                    onClick={() => deleteUser(user.id)}
-                                    disabled={user.email.trim().toLowerCase() === "demo@gmail.com"}
-                                    title={user.email.trim().toLowerCase() === "demo@gmail.com"
-                                        ? "La cuenta de demostración no se puede eliminar"
-                                        : "Eliminar usuario"}
-                                    className="text-gray-300 transition hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                                    aria-label="Eliminar usuario"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
+                                {!canDeleteUser(user) ? (
+                                    <span className="text-xs font-medium text-amber-700">
+                                        {isDemoAdminUser(user) ? "Demo protegida" : "Solo usuarios"}
+                                    </span>
+                                ) : (
+                                    <button
+                                        onClick={() => void deleteUser(user)}
+                                        title="Eliminar usuario"
+                                        className="text-gray-300 transition hover:text-red-500 cursor-pointer"
+                                        aria-label={`Eliminar usuario ${user.email}`}
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
                             </td>
                         </tr>
                     ))}

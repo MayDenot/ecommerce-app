@@ -10,5 +10,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
     boolean existsById(Long id);
+    boolean existsByNameIgnoreCase(String name);
     Page<Product> findAll(Pageable pageable);
 }

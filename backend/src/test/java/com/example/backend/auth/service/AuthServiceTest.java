@@ -4,6 +4,7 @@ import com.example.backend.auth.dto.request.LoginRequest;
 import com.example.backend.auth.dto.request.RefreshTokenRequest;
 import com.example.backend.auth.dto.request.RegisterRequest;
 import com.example.backend.auth.dto.response.AuthResponse;
+import com.example.backend.config.DemoAdminAccount;
 import com.example.backend.exception.EmailAlreadyExistsException;
 import com.example.backend.exception.InvalidPasswordException;
 import com.example.backend.exception.InvalidTokenException;
@@ -23,7 +24,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,6 +38,8 @@ class AuthServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private DemoAdminAccount demoAdminAccount;
     @InjectMocks
     private AuthService authService;
 
@@ -80,6 +85,18 @@ class AuthServiceTest {
     }
 
     @Test
+    void registerReservesTheConfiguredDemoAdminEmail() {
+        RegisterRequest request = RegisterRequest.builder()
+                .email("demo@example.com")
+                .build();
+        when(demoAdminAccount.matches(request.getEmail())).thenReturn(true);
+
+        assertThrows(EmailAlreadyExistsException.class, () -> authService.register(request));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     void loginReturnsBothTokensForValidCredentials() {
         User user = user("maria@example.com", "bcrypt-hash");
         when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
@@ -92,6 +109,21 @@ class AuthServiceTest {
         assertEquals("access-token", response.getAccessToken());
         assertEquals("refresh-token", response.getRefreshToken());
         assertEquals(user.getEmail(), response.getUser().getEmail());
+    }
+
+    @Test
+    void loginMarksTheConfiguredDemoAccountAsReadOnly() {
+        User user = user("shared-admin@example.com", "bcrypt-hash");
+        user.setRole(Role.ADMIN);
+        when(demoAdminAccount.matches(user.getEmail())).thenReturn(true);
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", user.getPassword())).thenReturn(true);
+        when(jwtService.generateToken(user)).thenReturn("access-token");
+        when(jwtService.generateRefreshToken(user)).thenReturn("refresh-token");
+
+        AuthResponse response = authService.login(new LoginRequest(user.getEmail(), "password123"));
+
+        assertTrue(response.getUser().isDemoAccount());
     }
 
     @Test

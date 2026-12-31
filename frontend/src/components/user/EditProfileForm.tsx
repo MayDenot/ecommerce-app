@@ -3,6 +3,7 @@ import { useAuth } from "../../hooks/useAuth";
 import api from "../../api/axiosConfig";
 import {toast} from "sonner";
 import {getErrorMessage} from "../../utils/errorMessage";
+import {isDemoAdminUser} from "../../utils/demoAdmin";
 
 type Section = "profile" | "password";
 
@@ -19,7 +20,7 @@ interface PasswordForm {
 
 const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
     const { user, updateUser } = useAuth();
-    const isDemoAccount = user?.email.trim().toLowerCase() === "demo@gmail.com";
+    const isDemoAccount = isDemoAdminUser(user);
     const [activeSection, setActiveSection] = useState<Section>("profile");
 
     const [profileForm, setProfileForm] = useState<ProfileForm>({
@@ -118,7 +119,7 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                 <div className="px-6 py-6">
                     {isDemoAccount && (
                         <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                            Esta cuenta de demostración es de solo lectura. No se pueden modificar sus datos ni su contraseña.
+                            Por seguridad, esta cuenta de demostración no permite modificar sus datos ni su contraseña.
                         </p>
                     )}
 

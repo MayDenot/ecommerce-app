@@ -151,7 +151,7 @@ Para explorar las funcionalidades de administración, podés utilizar la siguien
 
 ### Requisitos previos
 
-- Java 17+
+- Java 21+
 - Node.js 18+
 - PostgreSQL 14+
 - Maven
@@ -200,23 +200,28 @@ La aplicación quedará disponible en `http://localhost:5173`.
 
 ## 🔑 Variables de entorno
 
-### Backend — `application.properties`
+### Backend — variables de entorno
 
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/ecommerce_db
-spring.datasource.username=TU_USUARIO
-spring.datasource.password=TU_CONTRASEÑA
-spring.jpa.hibernate.ddl-auto=update
-
-jwt.secret=TU_CLAVE_SECRETA_JWT
-jwt.expiration=900000
+```env
+DB_URL=jdbc:postgresql://localhost:5432/ecommerce_db
+DB_USERNAME=TU_USUARIO
+DB_PASSWORD=TU_CONTRASEÑA
+JWT_SECRET=UNA_CLAVE_SECRETA_SEGURA
+DEMO_ADMIN_EMAIL=demo@gmail.com
 ```
+
+`JWT_ACCESS_EXPIRATION` y `JWT_REFRESH_EXPIRATION` son opcionales; por defecto duran una hora y siete días. Render define `PORT` automáticamente. En producción, configurá estas variables en el servicio del backend y mantené `DEMO_ADMIN_EMAIL` igual al email real de la cuenta ADMIN compartida.
 
 ### Frontend — `.env`
 
 ```env
-VITE_API_URL=http://localhost:8080
+VITE_API_URL=http://localhost:8080/api
+VITE_DEMO_ADMIN_EMAIL=demo@gmail.com
 ```
+
+`VITE_API_URL` debe incluir `/api`. El backend marca la cuenta demo en las respuestas de usuario y aplica la protección; `VITE_DEMO_ADMIN_EMAIL` sirve como respaldo visual para sesiones locales existentes. En Vercel, configurá ambas variables de frontend y volvé a desplegar.
+
+Al iniciar, el backend crea las categorías ficticias `Tecnología`, `Hogar`, `Moda`, `Deportes`, `Belleza` y `Accesorios` cuando todavía no existen y agrega 24 productos identificados con el prefijo `DEMO -`. La carga es idempotente: conserva las categorías y productos existentes sin sobrescribirlos ni eliminarlos.
 
 ---
 

@@ -76,14 +76,16 @@ public class UserController {
     @Operation(summary = "Eliminar usuario")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Usuario eliminado"),
+            @ApiResponse(responseCode = "403", description = "La cuenta de demostración está protegida"),
             @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     })
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> delete(@Valid
+    public ResponseEntity<?> delete(@AuthenticationPrincipal UserDetails userDetails,
+                                    @Valid
                                     @Parameter(description = "ID del usuario", example = "1")
                                     @PathVariable Long id) {
-        userService.delete(id);
+        userService.delete(id, userDetails.getUsername());
         return ResponseEntity.noContent().build();
     }
 

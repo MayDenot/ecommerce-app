@@ -21,4 +21,6 @@ public class UserResponse {
     private String email;
     @Schema(description = "Rol del usuario", example = "USER")
     private Role role;
+    @Schema(description = "Indica si la cuenta está protegida por ser la cuenta demo", example = "false")
+    private boolean demoAccount;
 }

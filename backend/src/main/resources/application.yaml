@@ -40,6 +40,9 @@ jwt:
   refresh-token:
     expiration: ${JWT_REFRESH_EXPIRATION:604800000}
 
+demo:
+  admin-email: ${DEMO_ADMIN_EMAIL}
+
 logging:
   level:
     org.springframework.security: WARN

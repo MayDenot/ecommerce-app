@@ -46,7 +46,9 @@ export const useCreateOrder = () => {
                 `/orders/confirmation/${response.data.id}`
             );
         } catch (err: unknown) {
-            setError(getErrorMessage(err, "No se pudo procesar la compra."));
+            const message = getErrorMessage(err, "No se pudo procesar la compra.");
+            setError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
         }

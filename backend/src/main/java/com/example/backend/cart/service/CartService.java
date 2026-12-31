@@ -26,7 +26,7 @@ public class CartService {
     private final CartItemRepository cartItemRepository;
     private final UserRepository userRepository;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CartResponse getCart(String userEmail) {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new UserNotFoundException(userEmail));
@@ -39,6 +39,10 @@ public class CartService {
 
     @Transactional
     public CartResponse add(String userEmail, Long productId, Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a 0.");
+        }
+
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new UserNotFoundException(userEmail));
 
@@ -48,16 +52,17 @@ public class CartService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
 
-        if (product.getStock() < quantity) {
+        Optional<CartItem> existingItem = cartItemRepository.findByCartAndProduct(cart, product);
+        long requestedTotal = (long) existingItem.map(CartItem::getQuantity).orElse(0) + quantity;
+
+        if (requestedTotal > product.getStock()) {
             throw new InsufficientStockException(product.getStock());
         }
-
-        Optional<CartItem> existingItem = cartItemRepository.findByCartAndProduct(cart, product);
 
         if (existingItem.isPresent()) {
             CartItem cartItem = existingItem.get();
 
-            cartItem.setQuantity(cartItem.getQuantity() + quantity);
+            cartItem.setQuantity((int) requestedTotal);
 
             cartItem.setSubtotal(
                     cartItem.getUnitPrice()

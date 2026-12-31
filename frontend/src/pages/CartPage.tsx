@@ -9,6 +9,8 @@ import {toast} from "sonner";
 
 const CartPage = () => {
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
+    const [cartLoading, setCartLoading] = useState(true);
+    const [cartLoadError, setCartLoadError] = useState<string | null>(null);
     const { checkout, loading, error } = useCreateOrder();
 
     useEffect(() => {
@@ -16,11 +18,18 @@ const CartPage = () => {
     }, []);
 
     const fetchCartItems = async () => {
+        setCartLoading(true);
+        setCartLoadError(null);
         try {
             const response = await api.get<Cart>(`/cart`);
+            if (!Array.isArray(response.data.items)) {
+                throw new Error("La respuesta del carrito no es válida.");
+            }
             setCartItems(response.data.items);
         } catch (error: unknown) {
-            toast.error(getErrorMessage(error, "No se pudo cargar el carrito."));
+            setCartLoadError(getErrorMessage(error, "No se pudo cargar el carrito."));
+        } finally {
+            setCartLoading(false);
         }
     };
 
@@ -46,24 +55,22 @@ const CartPage = () => {
     const deleteItem = async (itemId: number) => {
         if (!window.confirm("¿Querés quitar este producto del carrito?")) return;
         try {
-            setCartItems(prev => prev.filter(item => item.id !== itemId));
             await api.delete(`/cart/items/${itemId}`);
+            setCartItems(prev => prev.filter(item => item.id !== itemId));
             toast.success("El producto se quitó del carrito.");
         } catch (error: unknown) {
             toast.error(getErrorMessage(error, "No se pudo quitar el producto."));
-            await fetchCartItems();
         }
     };
 
     const clearCart = async () => {
         if (!window.confirm("¿Querés vaciar el carrito?")) return;
         try {
-            setCartItems([]);
             await api.delete(`/cart/clear`);
+            setCartItems([]);
             toast.success("El carrito se vació correctamente.");
         } catch (error: unknown) {
             toast.error(getErrorMessage(error, "No se pudo vaciar el carrito."));
-            await fetchCartItems();
         }
     };
 
@@ -87,6 +94,42 @@ const CartPage = () => {
                     Mi carrito
                 </h1>
 
+                {cartLoading ? (
+                    <p className="rounded-2xl bg-white p-10 text-center text-gray-600" role="status">
+                        Cargando tu carrito...
+                    </p>
+                ) : cartLoadError ? (
+                    <section className="mx-auto max-w-2xl rounded-2xl bg-white p-10 text-center shadow-sm" role="alert">
+                        <h2 className="text-2xl font-semibold text-gray-900">No pudimos cargar tu carrito</h2>
+                        <p className="mt-3 text-gray-600">{cartLoadError}</p>
+                        <button
+                            onClick={() => void fetchCartItems()}
+                            className="mt-6 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white transition hover:bg-indigo-700 cursor-pointer"
+                        >
+                            Intentar nuevamente
+                        </button>
+                    </section>
+                ) : cartItems.length === 0 ? (
+                    <section className="mx-auto max-w-2xl rounded-2xl bg-white px-6 py-12 text-center shadow-sm sm:px-10">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                 strokeWidth="1.5" stroke="currentColor" className="h-8 w-8">
+                                <path strokeLinecap="round" strokeLinejoin="round"
+                                      d="M2.25 3h1.5l1.8 12.15A2.25 2.25 0 007.78 17.1h9.96a2.25 2.25 0 002.22-1.88L21.75 7.5H5.1m3.15 13.5a.75.75 0 100-1.5.75.75 0 000 1.5zm9 0a.75.75 0 100-1.5.75.75 0 000 1.5z" />
+                            </svg>
+                        </div>
+                        <h2 className="mt-5 text-2xl font-semibold text-gray-900">Tu carrito está vacío</h2>
+                        <p className="mt-3 text-gray-600">
+                            ¡Todavía no agregaste productos! Explorá nuestro catálogo y encontrá algo que te guste.
+                        </p>
+                        <a
+                            href="/shop"
+                            className="mt-7 inline-flex rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white transition hover:bg-indigo-700"
+                        >
+                            Explorar productos
+                        </a>
+                    </section>
+                ) : (
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-[2fr_1fr]">
                     {/* Productos */}
                     <section>
@@ -231,6 +274,7 @@ const CartPage = () => {
                         </div>
                     </aside>
                 </div>
+                )}
             </div>
         </main>
         <Footer/>

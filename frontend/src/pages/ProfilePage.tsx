@@ -10,9 +10,11 @@ import api from "../api/axiosConfig.ts";
 import EditProfileForm from "../components/user/EditProfileForm.tsx";
 import {toast} from "sonner";
 import {getErrorMessage} from "../utils/errorMessage";
+import {isDemoAdminUser} from "../utils/demoAdmin";
 
 const ProfilePage = () => {
     const {user} = useAuth();
+    const isDemoAccount = isDemoAdminUser(user);
     const [orders, setOrders] = useState<Order[]>([]);
     const [editOpen, setEditOpen] = useState(false);
 
@@ -84,17 +86,19 @@ const ProfilePage = () => {
                                 </span>
                             </div>
 
-                            <button
-                                onClick={() => setEditOpen(true)}
-                                className="
-                                rounded-xl bg-white px-5 py-3
-                                font-medium text-indigo-700
-                                transition hover:bg-indigo-100
-                                cursor-pointer
-                                "
-                            >
-                                Editar perfil
-                            </button>
+                            {!isDemoAccount && (
+                                <button
+                                    onClick={() => setEditOpen(true)}
+                                    className="
+                                    rounded-xl bg-white px-5 py-3
+                                    font-medium text-indigo-700
+                                    transition hover:bg-indigo-100
+                                    cursor-pointer
+                                    "
+                                >
+                                    Editar perfil
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -143,6 +147,12 @@ const ProfilePage = () => {
                         <h2 className="mb-6 text-xl font-semibold text-gray-900">
                             Información de la cuenta
                         </h2>
+
+                        {isDemoAccount && (
+                            <p className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                                Por seguridad, esta cuenta de demostración está protegida y no se puede modificar ni eliminar.
+                            </p>
+                        )}
 
                         <div className="grid gap-6 md:grid-cols-2">
 
@@ -293,7 +303,7 @@ const ProfilePage = () => {
                     </div>
 
                 </div>
-                {editOpen && <EditProfileForm onClose={() => setEditOpen(false)} />}
+                {editOpen && !isDemoAccount && <EditProfileForm onClose={() => setEditOpen(false)} />}
             </main>
 
             <Footer/>

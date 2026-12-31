@@ -25,12 +25,13 @@ public class UserMapper {
         return user;
     }
 
-    public static UserResponse toResponse(User user) {
+    public static UserResponse toResponse(User user, boolean demoAccount) {
         return new UserResponse(
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
-                user.getRole()
+                user.getRole(),
+                demoAccount
         );
     }
 }
