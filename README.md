@@ -65,6 +65,42 @@
 ![Dashboard](https://raw.githubusercontent.com/MayDenot/ecommerce-app/main/docs/screenshots/dashboard.png)
 ---
 
+## 🚀 Demostración en vivo
+
+Podés probar Velora desde la siguiente dirección:
+
+🔗 **[Ver Velora Ecommerce](PEGAR_URL_DE_TU_DEPLOY)**
+
+### 🔐 Cuenta de demostración
+
+Para explorar las funcionalidades de administración, podés utilizar la siguiente cuenta:
+
+| Campo | Credencial |
+|---|---|
+| Email | `demo@gmail.com` |
+| Contraseña | `testdemo` |
+| Rol | ADMIN |
+
+### 🛍️ Funcionalidades disponibles
+
+- Registro e inicio de sesión de usuarios.
+- Autenticación mediante JWT.
+- Gestión de productos y categorías.
+- Búsqueda y filtrado de productos.
+- Carrito de compras.
+- Gestión de órdenes.
+- Sistema de reseñas y valoraciones.
+- Panel de administración con acceso según roles.
+
+### ℹ️ Consideraciones
+
+- La cuenta de demostración es compartida y está destinada exclusivamente a probar la aplicación.
+- Se utilizan datos de prueba.
+- Evitá modificar o eliminar información que pueda afectar la experiencia de otros visitantes.
+- Algunas funcionalidades administrativas pueden estar limitadas durante la demostración.
+
+---
+
 ## ✨ Características
 
 - 🔐 **Autenticación segura** — Registro e inicio de sesión con JWT (access token + refresh token)
