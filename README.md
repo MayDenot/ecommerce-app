@@ -69,7 +69,7 @@
 
 Podés probar Velora desde la siguiente dirección:
 
-🔗 **[Ver Velora Ecommerce](PEGAR_URL_DE_TU_DEPLOY)**
+🔗 **[Ver Velora Ecommerce](https://ecommerce-app-ten-mocha.vercel.app/)**
 
 ### 🔐 Cuenta de demostración
 
