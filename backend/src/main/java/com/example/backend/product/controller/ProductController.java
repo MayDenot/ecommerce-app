@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -52,6 +53,7 @@ public class ProductController {
     @Operation(summary = "Crear producto")
     @ApiResponse(responseCode = "201", description = "Producto creado exitosamente")
     @PostMapping()
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> save(@Valid @RequestBody ProductRequest dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productService.save(dto));
     }
@@ -62,6 +64,7 @@ public class ProductController {
             @ApiResponse(responseCode = "404", description = "Producto no encontrado")
     })
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> update(@Valid @Parameter(description = "ID del producto", example = "1") @PathVariable Long id,
                                     @Valid @RequestBody UpdateProductRequest dto) {
         return ResponseEntity.ok(productService.update(id, dto));
@@ -73,10 +76,11 @@ public class ProductController {
             @ApiResponse(responseCode = "404", description = "Producto no encontrado")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@Valid
                                     @Parameter(description = "ID del producto", example = "1")
                                     @PathVariable Long id) {
         productService.deleteById(id);
-        return ResponseEntity.ok("Producto eliminado");
+        return ResponseEntity.noContent().build();
     }
 }

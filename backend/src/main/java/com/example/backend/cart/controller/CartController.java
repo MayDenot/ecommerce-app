@@ -59,9 +59,14 @@ public class CartController {
     })
     @PatchMapping("/items/{idCartItem}")
     public ResponseEntity<?> changeQuantity(
+            @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "ID del item del carrito", example = "1") @PathVariable Long idCartItem,
             @Parameter(description = "Nueva cantidad", example = "3") @RequestParam Integer quantity) {
-        return ResponseEntity.ok(cartService.changeQuantity(idCartItem, quantity));
+        return ResponseEntity.ok(cartService.changeQuantity(
+                idCartItem,
+                quantity,
+                userDetails.getUsername()
+        ));
     }
 
     @Operation(summary = "Eliminar item del carrito", description = "Elimina un producto específico del carrito")
@@ -72,8 +77,9 @@ public class CartController {
     })
     @DeleteMapping("/items/{idCartItem}")
     public ResponseEntity<?> delete(
+            @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "ID del item del carrito", example = "1") @PathVariable Long idCartItem) {
-        return ResponseEntity.ok(cartService.delete(idCartItem));
+        return ResponseEntity.ok(cartService.delete(idCartItem, userDetails.getUsername()));
     }
 
     @Operation(summary = "Vaciar carrito", description = "Elimina todos los items del carrito del usuario autenticado")

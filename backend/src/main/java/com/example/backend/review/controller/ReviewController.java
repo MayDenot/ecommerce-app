@@ -4,8 +4,10 @@ import com.example.backend.review.dto.request.ReviewRequest;
 import com.example.backend.review.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +23,7 @@ public class ReviewController {
             @RequestBody @Valid ReviewRequest request,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
-        return ResponseEntity.ok(
+        return ResponseEntity.status(HttpStatus.CREATED).body(
                 reviewService.createReview(
                         productId,
                         userDetails.getUsername(),
@@ -38,6 +40,7 @@ public class ReviewController {
     }
 
     @DeleteMapping("/{reviewId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@PathVariable Long reviewId) {
         reviewService.delete(reviewId);
         return ResponseEntity.noContent().build();

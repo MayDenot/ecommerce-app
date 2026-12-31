@@ -16,6 +16,7 @@ import com.example.backend.user.entity.User;
 import com.example.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -39,7 +40,7 @@ public class ReviewService {
                         new UserNotFoundException(email));
 
         if (!orderRepository.existsByUserAndProduct(user, product)) {
-            throw new RuntimeException(
+            throw new AccessDeniedException(
                     "Solo los usuarios que compraron el producto pueden dejar una reseña"
             );
         }

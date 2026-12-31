@@ -6,7 +6,7 @@ import com.example.backend.category.entity.Category;
 import com.example.backend.category.mapper.CategoryMapper;
 import com.example.backend.category.repository.CategoryRepository;
 import com.example.backend.exception.CategoryNotFoundException;
-import com.example.backend.exception.ProductNotFoundException;
+import com.example.backend.exception.CategoryAlreadyExistsException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +35,7 @@ public class CategoryService {
     @Transactional
     public CategoryResponse save(CategoryRequest dto) {
         if (categoryRepository.findByName(dto.getName()).isPresent()) {
-            throw new RuntimeException("Ya existe una categoría con ese nombre");
+            throw new CategoryAlreadyExistsException();
         }
         Category category = CategoryMapper.toEntity(dto);
         categoryRepository.save(category);
@@ -45,7 +45,7 @@ public class CategoryService {
     @Transactional
     public CategoryResponse update(Long id, CategoryRequest dto) {
         Category cat = categoryRepository.findById(id)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+                .orElseThrow(() -> new CategoryNotFoundException(id));
 
         cat.setName(dto.getName());
         cat.setDescription(dto.getDescription());

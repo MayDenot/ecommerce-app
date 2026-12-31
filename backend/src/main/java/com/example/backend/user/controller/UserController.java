@@ -84,7 +84,7 @@ public class UserController {
                                     @Parameter(description = "ID del usuario", example = "1")
                                     @PathVariable Long id) {
         userService.delete(id);
-        return ResponseEntity.ok("Usuario eliminado");
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Cambiar contraseña de usuario autenticado")

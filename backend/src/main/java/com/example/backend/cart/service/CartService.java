@@ -86,8 +86,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse delete(Long idCartItem) {
-        CartItem cartItem = cartItemRepository.findById(idCartItem)
+    public CartResponse delete(Long idCartItem, String userEmail) {
+        CartItem cartItem = cartItemRepository.findByIdAndCart_User_Email(idCartItem, userEmail)
                 .orElseThrow(() ->
                         new CartItemNotFoundException(idCartItem));
 
@@ -105,8 +105,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse changeQuantity(Long idCartItem, Integer newQuantity) {
-        CartItem item = cartItemRepository.findById(idCartItem)
+    public CartResponse changeQuantity(Long idCartItem, Integer newQuantity, String userEmail) {
+        CartItem item = cartItemRepository.findByIdAndCart_User_Email(idCartItem, userEmail)
                 .orElseThrow(() -> new CartItemNotFoundException(idCartItem));
 
         if (newQuantity <= 0) {

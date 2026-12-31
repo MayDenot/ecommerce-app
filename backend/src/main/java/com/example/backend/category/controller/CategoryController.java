@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,6 +42,7 @@ public class CategoryController {
     @Operation(summary = "Crear categoria")
     @ApiResponse(responseCode = "201", description = "Categoria creada exitosamente")
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> save(@Valid @RequestBody CategoryRequest dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryService.save(dto));
     }
@@ -51,6 +53,7 @@ public class CategoryController {
             @ApiResponse(responseCode = "404", description = "Categoria no encontrada")
     })
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> update(@Valid
                                     @Parameter(description = "ID de la categoria", example = "1")
                                     @PathVariable Long id,
@@ -65,10 +68,11 @@ public class CategoryController {
             @ApiResponse(responseCode = "404", description = "Categoria no encontrada")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@Valid
                                     @Parameter(description = "ID de la categoria", example = "1")
                                     @PathVariable Long id) {
         categoryService.delete(id);
-        return ResponseEntity.ok("Categoria eliminado");
+        return ResponseEntity.noContent().build();
     }
 }

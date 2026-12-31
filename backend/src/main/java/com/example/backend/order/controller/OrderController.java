@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -37,7 +38,7 @@ public class OrderController {
     @PostMapping("/checkout")
     public ResponseEntity<?> checkout(@AuthenticationPrincipal UserDetails userDetails) {
         String email = userDetails.getUsername();
-        return ResponseEntity.ok(orderService.checkout(email));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.checkout(email));
     }
 
     @Operation(summary = "Obtener todas las órdenes", description = "Retorna todas las órdenes registradas (solo admin)")
@@ -47,6 +48,7 @@ public class OrderController {
             @ApiResponse(responseCode = "403", description = "No autorizado")
     })
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getOrders() {
         return ResponseEntity.ok(orderService.getOrders());
     }
@@ -59,9 +61,13 @@ public class OrderController {
             @ApiResponse(responseCode = "403", description = "No autorizado")
     })
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getOrderById(
-            @Parameter(description = "ID de la orden", example = "1") @PathVariable Long id) {
-        return ResponseEntity.ok(orderService.getOrderById(id));
+            @Parameter(description = "ID de la orden", example = "1") @PathVariable Long id,
+            Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        return ResponseEntity.ok(orderService.getOrderById(id, authentication.getName(), admin));
     }
 
     @Operation(
@@ -104,6 +110,7 @@ public class OrderController {
             )
     })
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateStatus(
             @Parameter(
                     description = "ID de la orden",
