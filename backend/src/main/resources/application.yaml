@@ -32,13 +32,13 @@ management:
       show-details: never
 
 server:
-  port: ${PORT:10000}
+  port: ${PORT:8080}
 
 jwt:
   secret-key: ${JWT_SECRET}
-  expiration: ${JWT_ACCESS_EXPIRATION}
+  expiration: ${JWT_ACCESS_EXPIRATION:3600000}
   refresh-token:
-    expiration: ${JWT_REFRESH_EXPIRATION}
+    expiration: ${JWT_REFRESH_EXPIRATION:604800000}
 
 logging:
   level:
