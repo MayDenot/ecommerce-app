@@ -4,6 +4,8 @@ import {useEffect, useState} from "react";
 import type {Cart, CartItem} from "../types";
 import api from "../api/axiosConfig.ts";
 import {useCreateOrder} from "../hooks/useCreateOrder.ts";
+import {getErrorMessage} from "../utils/errorMessage";
+import {toast} from "sonner";
 
 const CartPage = () => {
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -17,8 +19,8 @@ const CartPage = () => {
         try {
             const response = await api.get<Cart>(`/cart`);
             setCartItems(response.data.items);
-        } catch (error) {
-            console.error(error);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo cargar el carrito."));
         }
     };
 
@@ -36,27 +38,31 @@ const CartPage = () => {
 
             setCartItems(response.data.items);
 
-        } catch (error) {
-            console.error(error);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo actualizar la cantidad."));
         }
     };
 
     const deleteItem = async (itemId: number) => {
+        if (!window.confirm("¿Querés quitar este producto del carrito?")) return;
         try {
             setCartItems(prev => prev.filter(item => item.id !== itemId));
             await api.delete(`/cart/items/${itemId}`);
-        } catch (error) {
-            console.error(error);
+            toast.success("El producto se quitó del carrito.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo quitar el producto."));
             await fetchCartItems();
         }
     };
 
     const clearCart = async () => {
+        if (!window.confirm("¿Querés vaciar el carrito?")) return;
         try {
             setCartItems([]);
             await api.delete(`/cart/clear`);
-        } catch (error) {
-            console.error(error);
+            toast.success("El carrito se vació correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo vaciar el carrito."));
             await fetchCartItems();
         }
     };

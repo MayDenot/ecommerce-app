@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import api from "../../api/axiosConfig";
 import type { Order } from "../../types";
 import type { OrderStatus } from "../../types";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 const statusOptions: OrderStatus[] = ["PAID", "SHIPPED", "DELIVERED", "CANCELLED"];
 
@@ -20,14 +22,20 @@ const AdminOrders = () => {
     useEffect(() => {
         api.get<Order[]>("/orders")
             .then((r) => setOrders(r.data))
+            .catch((error: unknown) => toast.error(getErrorMessage(error, "No se pudieron cargar las órdenes.")))
             .finally(() => setLoading(false));
     }, []);
 
     const updateStatus = async (id: number, status: OrderStatus) => {
-        await api.patch(`/orders/${id}/status`, null, { params: { status } });
-        setOrders((prev) =>
-            prev.map((o) => (o.id === id ? { ...o, status } : o))
-        );
+        try {
+            await api.patch(`/orders/${id}/status`, null, { params: { status } });
+            setOrders((prev) =>
+                prev.map((o) => (o.id === id ? { ...o, status } : o))
+            );
+            toast.success("El estado de la orden se actualizó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo actualizar el estado de la orden."));
+        }
     };
 
     const formatPrice = (n: number) =>

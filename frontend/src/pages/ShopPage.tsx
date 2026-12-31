@@ -6,6 +6,7 @@ import {useEffect, useState} from "react";
 import type {PageResponse, Product} from "../types";
 import api from "../api/axiosConfig.ts";
 import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 import SearchBar from "../components/product/SearchBar.tsx";
 import { useSearchParams } from "react-router-dom";
 
@@ -85,8 +86,8 @@ const ShopPage = () => {
 
             setProducts(response.data.content);
             setTotalPages(response.data.totalPages);
-        } catch (err: any) {
-            toast.error("Error al cargar los productos")
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "No se pudieron cargar los productos."));
         } finally {
             setLoading(false);
         }

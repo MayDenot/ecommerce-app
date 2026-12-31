@@ -8,6 +8,8 @@ import {useEffect, useState} from "react";
 import type {Order} from "../types";
 import api from "../api/axiosConfig.ts";
 import EditProfileForm from "../components/user/EditProfileForm.tsx";
+import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 const ProfilePage = () => {
     const {user} = useAuth();
@@ -34,8 +36,12 @@ const ProfilePage = () => {
     }, []);
 
     const fetchOrders = async () => {
-        const response = await api.get<Order[]>("/orders/my-orders");
-        setOrders(response.data);
+        try {
+            const response = await api.get<Order[]>("/orders/my-orders");
+            setOrders(response.data);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudieron cargar tus compras."));
+        }
     };
 
     if (!user) return null;

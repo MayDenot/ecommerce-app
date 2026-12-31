@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import type {Category} from "../types";
 import api from "../api/axiosConfig.ts";
 import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 type Props = {
     selectedCategory: string;
@@ -19,8 +20,8 @@ const CategoriesSection = ({selectedCategory, onSelectCategory}: Props) => {
         try {
             const response = await api.get<Category[]>(`/categories`);
             setCategories(response.data);
-        } catch (err: any) {
-            toast.error("Error al cargar las categorias")
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err, "No se pudieron cargar las categorías."));
         }
     }
 

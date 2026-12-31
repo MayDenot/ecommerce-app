@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth.ts";
 import { Link, useNavigate } from "react-router-dom";
 import ProfileAvatar from "./user/ProfileAvatar.tsx";
+import {toast} from "sonner";
 
 const Navbar = () => {
     const { user, logout } = useAuth();
@@ -37,6 +38,7 @@ const Navbar = () => {
 
     const handleLogout = () => {
         logout();
+        toast.info("Cerraste sesión.");
         navigate("/login");
     };
 

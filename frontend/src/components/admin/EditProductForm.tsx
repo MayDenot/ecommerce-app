@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axiosConfig";
 import type { Category, Product } from "../../types";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 interface Props {
     product: Product;
@@ -28,7 +30,7 @@ const EditProductForm = ({
     useEffect(() => {
         api.get("/categories")
             .then((r) => setCategories(r.data.content ?? r.data))
-            .catch(console.error);
+            .catch((error: unknown) => toast.error(getErrorMessage(error, "No se pudieron cargar las categorías.")));
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -43,10 +45,10 @@ const EditProductForm = ({
             );
 
             onUpdated(data);
+            toast.success("Los cambios del producto se guardaron correctamente.");
             onClose();
-        } catch (error) {
-            console.error(error);
-            alert("Error al actualizar el producto");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo actualizar el producto."));
         } finally {
             setLoading(false);
         }

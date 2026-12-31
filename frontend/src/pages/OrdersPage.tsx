@@ -3,6 +3,8 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import api from "../api/axiosConfig";
 import type {Order} from "../types";
+import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 const OrdersPage = () => {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -15,8 +17,8 @@ const OrdersPage = () => {
         try {
             const response = await api.get<Order[]>("/orders/my-orders");
             setOrders(response.data);
-        } catch (error) {
-            console.error(error);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudieron cargar tus compras."));
         }
     };
 

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axiosConfig";
 import { ArrowRight } from "lucide-react";
+import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 interface Category {
     id: number;
@@ -23,8 +25,8 @@ const CategoriesPage = () => {
         try {
             const response = await api.get("/categories");
             setCategories(response.data.content ?? response.data);
-        } catch (error) {
-            console.error(error);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudieron cargar las categorías."));
         }
     };
 

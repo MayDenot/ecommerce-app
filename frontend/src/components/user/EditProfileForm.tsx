@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import api from "../../api/axiosConfig";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 type Section = "profile" | "password";
 
@@ -15,13 +17,9 @@ interface PasswordForm {
     confirmPassword: string;
 }
 
-interface FeedbackState {
-    type: "success" | "error";
-    message: string;
-}
-
 const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
     const { user, updateUser } = useAuth();
+    const isDemoAccount = user?.email.trim().toLowerCase() === "demo@gmail.com";
     const [activeSection, setActiveSection] = useState<Section>("profile");
 
     const [profileForm, setProfileForm] = useState<ProfileForm>({
@@ -37,15 +35,9 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
 
     const [loadingProfile, setLoadingProfile] = useState(false);
     const [loadingPassword, setLoadingPassword] = useState(false);
-    const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-
-    const showFeedback = (type: "success" | "error", message: string) => {
-        setFeedback({ type, message });
-        setTimeout(() => setFeedback(null), 3500);
-    };
-
     const handleProfileSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isDemoAccount) return;
         setLoadingProfile(true);
         try {
             const { data } = await api.put("/users/me", {
@@ -53,11 +45,9 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                 email: profileForm.email,
             });
             updateUser(data);
-            localStorage.setItem("user", JSON.stringify(data));
-            showFeedback("success", "Perfil actualizado correctamente.");
-        } catch (err: any) {
-            const msg = err.response?.data?.message ?? "Error al actualizar el perfil.";
-            showFeedback("error", msg);
+            toast.success("Tu perfil se actualizó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo actualizar el perfil."));
         } finally {
             setLoadingProfile(false);
         }
@@ -65,8 +55,9 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
 
     const handlePasswordSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isDemoAccount) return;
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            showFeedback("error", "Las contraseñas nuevas no coinciden.");
+            toast.error("Las contraseñas nuevas no coinciden.");
             return;
         }
         setLoadingPassword(true);
@@ -76,10 +67,9 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                 newPassword: passwordForm.newPassword,
             });
             setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-            showFeedback("success", "Contraseña actualizada correctamente.");
-        } catch (err: any) {
-            const msg = err.response?.data?.message ?? "Contraseña actual incorrecta.";
-            showFeedback("error", msg);
+            toast.success("Tu contraseña se actualizó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo actualizar la contraseña."));
         } finally {
             setLoadingPassword(false);
         }
@@ -107,13 +97,12 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                 </div>
 
                 {/* Tabs */}
-                <div className="flex border-b border-gray-100">
+                {!isDemoAccount && <div className="flex border-b border-gray-100">
                     {(["profile", "password"] as Section[]).map((section) => (
                         <button
                             key={section}
                             onClick={() => {
                                 setActiveSection(section);
-                                setFeedback(null);
                             }}
                             className={`flex-1 py-3 text-sm font-medium transition cursor-pointer
                                 ${activeSection === section
@@ -124,20 +113,13 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                             {section === "profile" ? "Datos personales" : "Contraseña"}
                         </button>
                     ))}
-                </div>
+                </div>}
 
                 <div className="px-6 py-6">
-
-                    {/* Feedback */}
-                    {feedback && (
-                        <div className={`mb-4 rounded-lg px-4 py-3 text-sm font-medium
-                            ${feedback.type === "success"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-red-50 text-red-700"
-                        }`}
-                        >
-                            {feedback.message}
-                        </div>
+                    {isDemoAccount && (
+                        <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                            Esta cuenta de demostración es de solo lectura. No se pueden modificar sus datos ni su contraseña.
+                        </p>
                     )}
 
                     {/* Sección: Datos personales */}
@@ -150,6 +132,7 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                                 <input
                                     type="text"
                                     value={profileForm.name}
+                                    disabled={isDemoAccount}
                                     onChange={(e) =>
                                         setProfileForm((prev) => ({ ...prev, name: e.target.value }))
                                     }
@@ -166,6 +149,7 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                                 <input
                                     type="email"
                                     value={profileForm.email}
+                                    disabled={isDemoAccount}
                                     onChange={(e) =>
                                         setProfileForm((prev) => ({ ...prev, email: e.target.value }))
                                     }
@@ -183,13 +167,15 @@ const EditProfileForm = ({ onClose }: { onClose: () => void }) => {
                                 >
                                     Cancelar
                                 </button>
-                                <button
-                                    type="submit"
-                                    disabled={loadingProfile}
-                                    className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-                                >
-                                    {loadingProfile ? "Guardando..." : "Guardar cambios"}
-                                </button>
+                                {!isDemoAccount && (
+                                    <button
+                                        type="submit"
+                                        disabled={loadingProfile}
+                                        className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {loadingProfile ? "Guardando..." : "Guardar cambios"}
+                                    </button>
+                                )}
                             </div>
                         </form>
                     )}

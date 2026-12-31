@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ShoppingBag, Users, Package, TrendingUp } from "lucide-react";
 import api from "../../api/axiosConfig";
 import type {Order, PageResponse, Product, User} from "../../types";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 const AdminStats = () => {
     const [orders, setOrders]     = useState<Order[]>([]);
@@ -9,10 +11,19 @@ const AdminStats = () => {
     const [products, setProducts] = useState<Product[]>([]);
 
     useEffect(() => {
-        api.get<Order[]>("/orders").then((r) => setOrders(r.data));
-        api.get<User[]>("/users").then((r) => setUsers(r.data));
+        let didShowError = false;
+        const handleError = (error: unknown) => {
+            if (!didShowError) {
+                didShowError = true;
+                toast.error(getErrorMessage(error, "No se pudieron cargar los datos del panel."));
+            }
+        };
+
+        api.get<Order[]>("/orders").then((r) => setOrders(r.data)).catch(handleError);
+        api.get<User[]>("/users").then((r) => setUsers(r.data)).catch(handleError);
         api.get<PageResponse<Product>>("/products")
-            .then((r) => setProducts(r.data.content));
+            .then((r) => setProducts(r.data.content))
+            .catch(handleError);
     }, []);
 
     const totalRevenue = orders

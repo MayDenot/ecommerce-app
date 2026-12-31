@@ -4,16 +4,18 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import api from "../api/axiosConfig";
 import type { Order } from "../types";
+import {getErrorMessage} from "../utils/errorMessage";
 
 const OrderConfirmationPage = () => {
     const { id } = useParams();
     const [order, setOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     useEffect(() => {
         api.get<Order>(`/orders/${id}`)
             .then((res) => setOrder(res.data))
-            .catch(console.error)
+            .catch((error: unknown) => setLoadError(getErrorMessage(error, "No se pudo cargar la orden.")))
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -45,7 +47,7 @@ const OrderConfirmationPage = () => {
         <>
             <Navbar />
             <main className="min-h-screen bg-indigo-50 flex items-center justify-center">
-                <p className="text-red-500">No se encontró la orden.</p>
+                <p className="text-red-500">{loadError ?? "No se encontró la orden."}</p>
             </main>
             <Footer />
         </>

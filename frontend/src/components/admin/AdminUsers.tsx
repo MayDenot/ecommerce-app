@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import api from "../../api/axiosConfig";
 import type { User } from "../../types";
 import { Trash2 } from "lucide-react";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 const AdminUsers = () => {
     const [users, setUsers]     = useState<User[]>([]);
@@ -10,13 +12,19 @@ const AdminUsers = () => {
     useEffect(() => {
         api.get<User[]>("/users")
             .then((r) => setUsers(r.data))
+            .catch((error: unknown) => toast.error(getErrorMessage(error, "No se pudieron cargar los usuarios.")))
             .finally(() => setLoading(false));
     }, []);
 
     const deleteUser = async (id: number) => {
         if (!confirm("¿Seguro que querés eliminar este usuario?")) return;
-        await api.delete(`/users/${id}`);
-        setUsers((prev) => prev.filter((u) => u.id !== id));
+        try {
+            await api.delete(`/users/${id}`);
+            setUsers((prev) => prev.filter((u) => u.id !== id));
+            toast.success("El usuario se eliminó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo eliminar el usuario."));
+        }
     };
 
     if (loading) return <p className="text-gray-500">Cargando usuarios...</p>;
@@ -54,7 +62,11 @@ const AdminUsers = () => {
                             <td className="px-6 py-4">
                                 <button
                                     onClick={() => deleteUser(user.id)}
-                                    className="text-gray-300 transition hover:text-red-500 cursor-pointer"
+                                    disabled={user.email.trim().toLowerCase() === "demo@gmail.com"}
+                                    title={user.email.trim().toLowerCase() === "demo@gmail.com"
+                                        ? "La cuenta de demostración no se puede eliminar"
+                                        : "Eliminar usuario"}
+                                    className="text-gray-300 transition hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                                     aria-label="Eliminar usuario"
                                 >
                                     <Trash2 size={16} />

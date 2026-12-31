@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axiosConfig";
 import type { Order } from "../types";
+import {getErrorMessage} from "../utils/errorMessage";
+import {toast} from "sonner";
 
 export const useCreateOrder = () => {
     const [loading, setLoading] = useState(false);
@@ -13,9 +15,10 @@ export const useCreateOrder = () => {
         setError(null);
         try {
             const response = await api.post<Order>("/orders/checkout");
+            toast.success("¡Compra realizada correctamente!");
             navigate(`/orders/confirmation/${response.data.id}`);
-        } catch (err: any) {
-            const msg = err.response?.data?.message ?? "Error al procesar la compra";
+        } catch (err: unknown) {
+            const msg = getErrorMessage(err, "No se pudo procesar la compra.");
             setError(msg);
         } finally {
             setLoading(false);
@@ -38,15 +41,12 @@ export const useCreateOrder = () => {
                 }
             );
 
+            toast.success("¡Compra realizada correctamente!");
             navigate(
                 `/orders/confirmation/${response.data.id}`
             );
-        } catch (err: any) {
-            const msg =
-                err.response?.data?.message ??
-                "Error al procesar la compra";
-
-            setError(msg);
+        } catch (err: unknown) {
+            setError(getErrorMessage(err, "No se pudo procesar la compra."));
         } finally {
             setLoading(false);
         }

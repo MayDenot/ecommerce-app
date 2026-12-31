@@ -1,5 +1,7 @@
 import { useState } from "react";
 import api from "../api/axiosConfig.ts";
+import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 interface Props {
     productId: number;
@@ -19,6 +21,9 @@ const ReviewForm = ({ productId, onReviewCreated }: Props) => {
             setComment("");
             setRating(5);
             onReviewCreated();
+            toast.success("Tu reseña se publicó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo publicar la reseña."));
         } finally {
             setLoading(false);
         }

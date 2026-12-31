@@ -3,6 +3,8 @@ import api from "../../api/axiosConfig";
 import type {PageResponse, Product} from "../../types";
 import { Trash2, Pencil } from "lucide-react";
 import EditProductForm from "./EditProductForm.tsx";
+import {toast} from "sonner";
+import {getErrorMessage} from "../../utils/errorMessage";
 
 const AdminProducts = () => {
     const [products, setProducts] = useState<Product[]>([]);
@@ -13,13 +15,19 @@ const AdminProducts = () => {
     useEffect(() => {
         api.get<PageResponse<Product>>("/products")
             .then((r) => setProducts(r.data.content))
+            .catch((error: unknown) => toast.error(getErrorMessage(error, "No se pudieron cargar los productos.")))
             .finally(() => setLoading(false));
     }, []);
 
     const deleteProduct = async (id: number) => {
         if (!confirm("¿Seguro que querés eliminar este producto?")) return;
-        await api.delete(`/products/${id}`);
-        setProducts((prev) => prev.filter((p) => p.id !== id));
+        try {
+            await api.delete(`/products/${id}`);
+            setProducts((prev) => prev.filter((p) => p.id !== id));
+            toast.success("El producto se eliminó correctamente.");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo eliminar el producto."));
+        }
     };
 
     const formatPrice = (n: number) =>

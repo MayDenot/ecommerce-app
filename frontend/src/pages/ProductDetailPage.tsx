@@ -13,6 +13,8 @@ import ReviewsSection from "../components/ReviewsSection.tsx";
 import ReviewForm from "../components/ReviewForm.tsx";
 import Warning from "../components/Warning.tsx";
 import {useCreateOrder} from "../hooks/useCreateOrder.ts";
+import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 const ProductDetailPage = () => {
     const {id} = useParams();
@@ -22,6 +24,7 @@ const ProductDetailPage = () => {
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
 
     const [loading, setLoading] = useState(true);
+    const [productError, setProductError] = useState<string | null>(null);
 
     const [quantity, setQuantity] = useState(1);
 
@@ -46,8 +49,8 @@ const ProductDetailPage = () => {
             setProduct(response.data);
 
             fetchRelatedProducts(response.data.category?.name);
-        } catch (err) {
-            console.error(err);
+        } catch (err: unknown) {
+            setProductError(getErrorMessage(err, "No se pudo cargar el producto."));
         } finally {
             setLoading(false);
         }
@@ -85,8 +88,8 @@ const ProductDetailPage = () => {
             });
             setToastVisible(true);
             setTimeout(() => setToastVisible(false), 3000);
-        } catch (error) {
-            console.error(error);
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo agregar el producto al carrito."));
         }
     };
 
@@ -116,7 +119,7 @@ const ProductDetailPage = () => {
                 <main className="min-h-screen bg-gray-50">
                     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
                         <p className="text-center text-lg text-red-500">
-                            Producto no encontrado
+                            {productError ?? "Producto no encontrado"}
                         </p>
                     </div>
                 </main>
