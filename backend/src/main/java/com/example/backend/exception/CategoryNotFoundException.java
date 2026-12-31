@@ -2,10 +2,10 @@ package com.example.backend.exception;
 
 public class CategoryNotFoundException extends RuntimeException {
     public CategoryNotFoundException(Long id) {
-        super("Categoría con id " + id + " no encontrado");
+        super("No se encontró la categoría solicitada.");
     }
 
     public CategoryNotFoundException(String name) {
-        super("Categoría con name " + name + " no encontrado");
+        super("No se encontró la categoría solicitada.");
     }
 }

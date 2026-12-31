@@ -2,6 +2,6 @@ package com.example.backend.exception;
 
 public class InvalidTokenException extends RuntimeException {
     public InvalidTokenException() {
-        super("Refresh token inválido");
+        super("La sesión venció. Iniciá sesión nuevamente.");
     }
 }
