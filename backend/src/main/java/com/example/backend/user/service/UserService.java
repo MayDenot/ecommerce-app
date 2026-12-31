@@ -1,6 +1,7 @@
 package com.example.backend.user.service;
 
 import com.example.backend.exception.EmailAlreadyExistsException;
+import com.example.backend.exception.DemoAccountReadOnlyException;
 import com.example.backend.exception.InvalidPasswordException;
 import com.example.backend.exception.SamePasswordException;
 import com.example.backend.exception.UserNotFoundException;
@@ -22,6 +23,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    private static final String DEMO_ACCOUNT_EMAIL = "demo@gmail.com";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -58,6 +61,10 @@ public class UserService {
     public UserResponse update(Long id, UpdateUserRequest dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
+        ensureDemoAccountIsReadOnly(user);
+        if (isDemoAccountEmail(dto.getEmail())) {
+            throw new DemoAccountReadOnlyException();
+        }
 
         user.setName(dto.getName());
         user.setEmail(dto.getEmail());
@@ -68,16 +75,17 @@ public class UserService {
 
     @Transactional
     public void delete(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new UserNotFoundException(id); // 404
-        }
-        userRepository.deleteById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+        ensureDemoAccountIsReadOnly(user);
+        userRepository.delete(user);
     }
 
     @Transactional
     public void changePassword(String email, String currentPassword, String newPassword) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException(email));
+        ensureDemoAccountIsReadOnly(user);
 
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new InvalidPasswordException();
@@ -101,6 +109,10 @@ public class UserService {
     public UserResponse updateProfile(String email, UpdateProfileRequest dto) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        ensureDemoAccountIsReadOnly(user);
+        if (isDemoAccountEmail(dto.getEmail())) {
+            throw new DemoAccountReadOnlyException();
+        }
 
         user.setName(dto.getName());
         user.setEmail(dto.getEmail());
@@ -108,5 +120,15 @@ public class UserService {
         userRepository.save(user);
 
         return UserMapper.toResponse(user);
+    }
+
+    private void ensureDemoAccountIsReadOnly(User user) {
+        if (isDemoAccountEmail(user.getEmail())) {
+            throw new DemoAccountReadOnlyException();
+        }
+    }
+
+    private boolean isDemoAccountEmail(String email) {
+        return email != null && DEMO_ACCOUNT_EMAIL.equalsIgnoreCase(email.trim());
     }
 }
