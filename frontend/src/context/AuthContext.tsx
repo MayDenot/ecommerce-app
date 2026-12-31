@@ -1,34 +1,64 @@
 import type {User} from "../types";
-import {createContext, type ReactNode, useEffect, useState} from "react";
+import {type ReactNode, useEffect, useState} from "react";
+import {AuthContext} from "./authContextDefinition";
 
-interface AuthContextType {
-    user: User | null,
-    token: string | null,
-    isLoading: boolean,
-    updateUser: (user: User) => void,
-    login: (token: string, refreshToken: string, user: User) => void,
-    logout: () => void,
-}
+const clearStoredSession = () => {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+};
 
-export const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+const readStoredSession = () => {
+    const savedToken = localStorage.getItem("accessToken");
+    const savedUser = localStorage.getItem("user");
+    if (!savedToken || !savedUser) {
+        clearStoredSession();
+        return {token: null, user: null};
+    }
+
+    try {
+        const parsedUser = JSON.parse(savedUser) as User;
+        if (
+            typeof parsedUser?.id === "number" &&
+            (parsedUser.role === "ADMIN" || parsedUser.role === "USER")
+        ) {
+            return {token: savedToken, user: parsedUser};
+        }
+    } catch {
+        clearStoredSession();
+        return {token: null, user: null};
+    }
+
+    clearStoredSession();
+    return {token: null, user: null};
+};
 
 export const AuthProvider = ({children}: {children: ReactNode}) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [token, setToken] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [initialSession] = useState(readStoredSession);
+    const [user, setUser] = useState<User | null>(initialSession.user);
+    const [token, setToken] = useState<string | null>(initialSession.token);
+    const isLoading = false;
 
     useEffect(() => {
-        const savedToken = localStorage.getItem("accessToken");
-        const savedUser = localStorage.getItem("user");
-        if (savedToken && savedUser) {
-            setToken(savedToken);
-            setUser(JSON.parse(savedUser));
-        }
-        setIsLoading(false);
+        const handleSessionExpired = () => {
+            setToken(null);
+            setUser(null);
+        };
+        const handleTokenRefreshed = (event: Event) => {
+            setToken((event as CustomEvent<string>).detail);
+        };
+        window.addEventListener("auth:session-expired", handleSessionExpired);
+        window.addEventListener("auth:token-refreshed", handleTokenRefreshed);
+
+        return () => {
+            window.removeEventListener("auth:session-expired", handleSessionExpired);
+            window.removeEventListener("auth:token-refreshed", handleTokenRefreshed);
+        };
     }, []);
 
     const updateUser = (updatedUser: User) => {
         setUser(updatedUser);
+        localStorage.setItem("user", JSON.stringify(updatedUser));
     }
 
     const login = (accessToken: string, refreshToken: string, user: User | null) => {
@@ -40,7 +70,7 @@ export const AuthProvider = ({children}: {children: ReactNode}) => {
     }
 
     const logout = () => {
-        localStorage.clear();
+        clearStoredSession();
         setToken(null);
         setUser(null);
     }

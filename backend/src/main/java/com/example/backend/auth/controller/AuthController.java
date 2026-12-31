@@ -11,7 +11,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,19 +33,19 @@ public class AuthController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "200",
+                    responseCode = "201",
                     description = "Usuario registrado exitosamente",
                     content = @Content(schema = @Schema(implementation = AuthResponse.class))
             ),
             @ApiResponse(
                     responseCode = "409",
                     description = "El email ya está registrado",
-                    content = @Content(schema = @Schema(example = "El email ya está registrado: ejemplo@mail.com"))
+                    content = @Content(schema = @Schema(example = "Este correo electrónico ya está registrado."))
             )
     })
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest dto) {
-        return ResponseEntity.ok(authService.register(dto));
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(dto));
     }
 
     @Operation(
@@ -57,21 +59,17 @@ public class AuthController {
                     content = @Content(schema = @Schema(implementation = AuthResponse.class))
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "Usuario no encontrado"
-            ),
-            @ApiResponse(
                     responseCode = "401",
-                    description = "Contraseña incorrecta"
+                    description = "El correo electrónico o la contraseña son incorrectos"
             )
     })
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest dto) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest dto) {
         return ResponseEntity.ok(authService.login(dto));
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refreshToken(@RequestBody RefreshTokenRequest dto) {
+    public ResponseEntity<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest dto) {
         return ResponseEntity.ok(authService.refreshToken(dto));
     }
 }

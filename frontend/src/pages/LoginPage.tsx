@@ -1,34 +1,51 @@
 import {useAuth} from "../hooks/useAuth.ts";
 import {Link, useNavigate} from "react-router-dom";
-import {useState} from "react";
+import {useRef, useState, type ChangeEvent, type FormEvent} from "react";
 import api from "../api/axiosConfig";
-import { toast } from "sonner";
+import {toast} from "sonner";
 import type {AuthResponse, LoginRequest} from "../types";
+import {getErrorMessage} from "../utils/errorMessage";
 
 export const LoginPage = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+    const isSubmitting = useRef(false);
 
     const [form, setForm] = useState<LoginRequest>({
         email: '',
         password: '',
     });
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         setForm({...form, [e.target.name]: e.target.value});
     }
 
-    const handleSubmit = async (e: React.SubmitEvent) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (isSubmitting.current) return;
+        if (!form.email.trim() || !form.password) {
+            toast.warning("Completá tu correo electrónico y contraseña.");
+            return;
+        }
 
+        isSubmitting.current = true;
+        setLoading(true);
         try {
-            const response = await api.post<AuthResponse>('/auth/login', form);
+            const response = await api.post<AuthResponse>('/auth/login', {
+                ...form,
+                email: form.email.trim(),
+            });
             const { accessToken, refreshToken, user } = response.data;
 
             login(accessToken, refreshToken, user);
+            toast.success("¡Bienvenido! Iniciaste sesión correctamente.");
             navigate("/");
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Error al iniciar sesión");
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo iniciar sesión. Intentá nuevamente."));
+        } finally {
+            isSubmitting.current = false;
+            setLoading(false);
         }
     }
 
@@ -72,6 +89,7 @@ export const LoginPage = () => {
 
                     <button
                         type="submit"
+                        disabled={loading}
                         className="
                             w-full
                             bg-blue-600
@@ -81,8 +99,9 @@ export const LoginPage = () => {
                             hover:bg-blue-700
                             transition
                             cursor-pointer
+                            disabled:cursor-not-allowed disabled:opacity-60
                         ">
-                        Ingresar
+                        {loading ? "Ingresando..." : "Ingresar"}
                     </button>
                 </form>
 

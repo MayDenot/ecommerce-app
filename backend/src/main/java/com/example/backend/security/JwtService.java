@@ -18,11 +18,17 @@ public class JwtService {
     @Value("${jwt.secret-key}")
     private String secretKey;
 
+    @Value("${jwt.expiration}")
+    private long accessTokenExpiration;
+
+    @Value("${jwt.refresh-token.expiration}")
+    private long refreshTokenExpiration;
+
     public String generateToken(User user) {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
+                .expiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
                 .signWith(getSignInKey())
                 .compact();
     }
@@ -38,9 +44,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .issuedAt(new Date())
-                .expiration(
-                        new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 7)
-                )
+                .expiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
                 .signWith(getSignInKey())
                 .compact();
     }

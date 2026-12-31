@@ -7,12 +7,12 @@ import com.example.backend.auth.dto.response.AuthResponse;
 import com.example.backend.exception.EmailAlreadyExistsException;
 import com.example.backend.exception.InvalidPasswordException;
 import com.example.backend.exception.InvalidTokenException;
-import com.example.backend.exception.UserNotFoundException;
 import com.example.backend.security.JwtService;
 import com.example.backend.user.entity.Role;
 import com.example.backend.user.entity.User;
 import com.example.backend.user.mapper.UserMapper;
 import com.example.backend.user.repository.UserRepository;
+import io.jsonwebtoken.JwtException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,12 +39,12 @@ public class AuthService {
 
         userRepository.save(user);
 
-        String token = jwtService.generateToken(user);
-
-        System.out.println(token);
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = jwtService.generateRefreshToken(user);
 
         return AuthResponse.builder()
-                .accessToken(token)
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .user(UserMapper.toResponse(user))
                 .build();
     }
@@ -52,7 +52,7 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest dto) {
         User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new UserNotFoundException(dto.getEmail()));
+                .orElseThrow(InvalidPasswordException::new);
 
         if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
             throw new InvalidPasswordException();
@@ -72,21 +72,26 @@ public class AuthService {
 
     @Transactional
     public AuthResponse refreshToken(RefreshTokenRequest dto) {
-        String email = jwtService.extractUsername(dto.getRefreshToken());
-
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException(email));
-
-        if (!jwtService.isTokenValid(dto.getRefreshToken(), user)) {
+        if (dto.getRefreshToken() == null || dto.getRefreshToken().isBlank()) {
             throw new InvalidTokenException();
         }
 
-        String newAccessToken = jwtService.generateToken(user);
+        try {
+            String email = jwtService.extractUsername(dto.getRefreshToken());
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(InvalidTokenException::new);
 
-        return AuthResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(dto.getRefreshToken())
-                .user(UserMapper.toResponse(user))
-                .build();
+            if (!jwtService.isTokenValid(dto.getRefreshToken(), user)) {
+                throw new InvalidTokenException();
+            }
+
+            return AuthResponse.builder()
+                    .accessToken(jwtService.generateToken(user))
+                    .refreshToken(dto.getRefreshToken())
+                    .user(UserMapper.toResponse(user))
+                    .build();
+        } catch (JwtException | IllegalArgumentException exception) {
+            throw new InvalidTokenException();
+        }
     }
 }

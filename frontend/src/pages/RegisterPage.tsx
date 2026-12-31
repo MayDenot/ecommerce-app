@@ -1,13 +1,16 @@
 import {useAuth} from "../hooks/useAuth.ts";
 import {Link, useNavigate} from "react-router-dom";
-import {useState} from "react";
+import {useRef, useState, type ChangeEvent, type FormEvent} from "react";
 import type {AuthResponse, RegisterRequest} from "../types";
 import api from "../api/axiosConfig.ts";
 import {toast} from "sonner";
+import {getErrorMessage} from "../utils/errorMessage";
 
 export const RegisterPage = () => {
     const {login} = useAuth();
     const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+    const isSubmitting = useRef(false);
 
     const [form, setForm] = useState<RegisterRequest>({
         name: '',
@@ -15,21 +18,40 @@ export const RegisterPage = () => {
         password: '',
     });
 
-    const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         setForm({...form, [e.target.name]: e.target.value});
     }
 
-    const handleSubmit = async (e: React.SubmitEvent) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (isSubmitting.current) return;
+        if (!form.name.trim() || !form.email.trim() || !form.password) {
+            toast.warning("Completá todos los campos para crear tu cuenta.");
+            return;
+        }
+        if (form.password.length < 8) {
+            toast.error("La contraseña debe tener al menos 8 caracteres.");
+            return;
+        }
 
+        isSubmitting.current = true;
+        setLoading(true);
         try {
-            const response = await api.post<AuthResponse>("/auth/register", form);
+            const response = await api.post<AuthResponse>("/auth/register", {
+                ...form,
+                name: form.name.trim(),
+                email: form.email.trim(),
+            });
             const { accessToken, refreshToken, user } = response.data;
 
             login(accessToken, refreshToken, user);
+            toast.success("Tu cuenta fue creada correctamente.");
             navigate("/");
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || "Error al registrarse")
+        } catch (error: unknown) {
+            toast.error(getErrorMessage(error, "No se pudo crear la cuenta. Intentá nuevamente."));
+        } finally {
+            isSubmitting.current = false;
+            setLoading(false);
         }
     }
 
@@ -81,6 +103,7 @@ export const RegisterPage = () => {
                             value={form.password}
                             onChange={handleChange}
                             required
+                            minLength={8}
                             className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             placeholder="••••••••"
                         />
@@ -88,6 +111,7 @@ export const RegisterPage = () => {
 
                     <button
                         type="submit"
+                        disabled={loading}
                         className="
                             w-full
                             bg-blue-600
@@ -97,8 +121,9 @@ export const RegisterPage = () => {
                             hover:bg-blue-700
                             transition
                             cursor-pointer
+                            disabled:cursor-not-allowed disabled:opacity-60
                         ">
-                        Ingresar
+                        {loading ? "Creando cuenta..." : "Crear cuenta"}
                     </button>
                 </form>
 

@@ -8,7 +8,7 @@ import lombok.*;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@ToString
+@ToString(exclude = "password")
 @Builder
 @Schema(description = "Datos para iniciar sesión")
 public class LoginRequest {

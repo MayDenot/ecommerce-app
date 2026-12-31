@@ -1,52 +1,108 @@
 import axios from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
 
-const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api',
-});
+const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+
+const api = axios.create({ baseURL });
+let refreshPromise: Promise<string> | null = null;
+let isRedirectingToLogin = false;
+
+const isAuthRequest = (url?: string) =>
+    /(^|\/)auth\/(login|register|refresh)\/?$/.test(url?.split('?')[0] ?? '');
+
+const clearSessionAndRedirect = () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    window.dispatchEvent(new Event('auth:session-expired'));
+
+    if (!isRedirectingToLogin && window.location.pathname !== '/login') {
+        isRedirectingToLogin = true;
+        window.location.assign('/login');
+    }
+};
 
 api.interceptors.request.use((config) => {
-    const token = localStorage.getItem("accessToken");
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+    if (!isAuthRequest(config.url)) {
+        const token = localStorage.getItem('accessToken');
+
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
     }
+
     return config;
 });
 
-api.interceptors.response.use(
-    (response) => response,  // ← devolver la response
-    async (error) => {
-        const originalRequest = error.config;
+const refreshAccessToken = async () => {
+    const refreshToken = localStorage.getItem('refreshToken');
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+    if (!refreshToken) {
+        throw new Error('No hay un refresh token disponible.');
+    }
+
+    const response = await axios.post<{ accessToken?: string }>(
+        '/auth/refresh',
+        { refreshToken },
+        { baseURL }
+    );
+
+    if (localStorage.getItem('refreshToken') !== refreshToken) {
+        throw new Error('La sesión cambió durante la renovación.');
+    }
+
+    const newAccessToken = response.data.accessToken;
+    if (!newAccessToken) {
+        throw new Error('El servidor no devolvió un token de acceso válido.');
+    }
+
+    localStorage.setItem('accessToken', newAccessToken);
+    window.dispatchEvent(new CustomEvent('auth:token-refreshed', { detail: newAccessToken }));
+
+    return newAccessToken;
+};
+
+api.interceptors.response.use(
+    (response) => response,
+    async (error: unknown) => {
+        if (!axios.isAxiosError(error) || !error.config) {
+            return Promise.reject(error);
+        }
+
+        const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+        if (
+            error.response?.status === 401 &&
+            !isAuthRequest(originalRequest.url) &&
+            !originalRequest._retry
+        ) {
             originalRequest._retry = true;
-            try {
-                const newAccessToken = await refreshAccessToken();
-                originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+            const latestAccessToken = localStorage.getItem('accessToken');
+            const requestToken = originalRequest.headers.get('Authorization');
+
+            if (latestAccessToken && requestToken !== `Bearer ${latestAccessToken}`) {
+                originalRequest.headers.set('Authorization', `Bearer ${latestAccessToken}`);
                 return api(originalRequest);
-            } catch (refreshError) {
-                localStorage.removeItem("accessToken");
-                localStorage.removeItem("refreshToken");
-                localStorage.removeItem("user");
-                window.location.href = "/login";
-                return Promise.reject(refreshError);
+            }
+
+            try {
+                if (!refreshPromise) {
+                    refreshPromise = refreshAccessToken().finally(() => {
+                        refreshPromise = null;
+                    });
+                }
+                const newAccessToken = await refreshPromise;
+                originalRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
+
+                return api(originalRequest);
+            } catch {
+                clearSessionAndRedirect();
+                return Promise.reject(error);
             }
         }
+
         return Promise.reject(error);
     }
 );
-
-const refreshAccessToken = async () => {
-    const refreshToken = localStorage.getItem("refreshToken");
-    if (!refreshToken) throw new Error("No refresh token");
-
-    const response = await axios.post(
-        `${import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api'}/auth/refresh`,
-        { refreshToken }
-    );
-
-    const newAccessToken = response.data.accessToken;
-    localStorage.setItem("accessToken", newAccessToken);
-    return newAccessToken;
-};
 
 export default api;

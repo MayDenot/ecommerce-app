@@ -7,7 +7,7 @@ import lombok.*;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@ToString
+@ToString(exclude = {"accessToken", "refreshToken"})
 @Builder
 @Schema(description = "Respuesta de autenticación con tokens JWT")
 public class AuthResponse {
